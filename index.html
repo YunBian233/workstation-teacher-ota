@@ -3215,7 +3215,7 @@ var ART = (function () {
 /* =========================================================
    CORE · 工具函数、存储、数据模型（多班级）、示例数据、查询与统计
    ========================================================= */
-var VERSION = '6.0.6';
+var VERSION = '6.0.7';
 var STORE_KEY = 'bzr-workbench-v2';
 /* 旧版本的数据：v1.1 班主任工作台（单个班）、任课教师工作台。第一次打开 v2.0 时自动接过来，旧数据原样保留 */
 var LEGACY_KEYS = ['bzr-workbench-v1', 'rk-workbench-v1'];
@@ -26438,6 +26438,8 @@ function renderSetBody() {
       '<div class="k">最近同步</div><div>' + (window.CZ && CZ.lastSync() ? fmtTime(CZ.lastSync()) : '—') + '</div>' +
       '<div class="k">云端地址</div><div>' + esc(location.origin) + '</div></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-dark" data-act="cz-sync">' + ICON.up + '立即同步</button><button class="btn btn-light" data-act="cz-open">新窗口打开</button></div>' +
+      '<label class="chk" style="margin-top:12px"><input type="checkbox" data-chg="cz-default-cloud"' + ((!window.CZ || CZ.defaultCloud()) ? ' checked' : '') + '>云端和这台电脑的数据不一样时，默认用云端的</label>' +
+      '<div class="hint" style="margin-top:6px">开着：发现两边不一致就直接采用云端最新的，这台电脑的旧数据自动另存一份；关掉：弹窗让你自己选一份。</div>' +
       '<div class="hint" style="margin-top:10px">课件图片、配音、题目配图也会传到云端，第一次同步大文件时会慢一点。服务端每 6 小时自动备份一份，放在 data/backups。</div></div>' +
       '<div class="panel set-sec"><div class="panel-title">重新开始</div><div class="panel-sub">以下操作会覆盖当前数据，建议先导出备份</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-light" data-act="load-demo">载入示例数据</button><button class="btn btn-light" data-act="wipe" style="color:var(--red)">' + ICON.trash + '清空全部数据</button></div></div>';
   } else if (SetP.sec === 'update') {
@@ -26919,6 +26921,27 @@ var CZ = (function () {
   function onConflict(r) {
     st.err = 'conflict';
     try { if (S) setLS('bzr-conflict-copy-' + Date.now(), JSON.stringify(S)); } catch (e) { }
+    var useCloud = function () { try { localStorage.setItem('bzr-workbench-v2', r.data || ''); } catch (e) { } location.reload(); };
+    if (defCloud()) {
+      /* 默认用云端：给 5 秒后悔时间，不拦着就自动采用云端 */
+      var left = 5;
+      var say = function () {
+        return '云端有更新，' + left + ' 秒后自动采用云端版本（这台电脑的改动会另存一份，点评记录不会丢）。';
+      };
+      var iv = null;
+      var box = banner(say(), [
+        { t: '马上用云端的', fn: function () { clearInterval(iv); useCloud(); } },
+        { t: '用这台电脑的覆盖云端', fn: function () { clearInterval(iv); st.rev = r.rev; st.err = ''; st.pending = 0; flush(); } }
+      ]);
+      iv = setInterval(function () {
+        var b = document.getElementById('czBanner');
+        if (!b) { clearInterval(iv); return; }
+        left--;
+        if (left <= 0) { clearInterval(iv); useCloud(); return; }
+        if (b.firstChild) b.firstChild.textContent = say();
+      }, 1000);
+      return;
+    }
     banner('云端的数据在别的地方被改过。点评记录不会丢，会自动合并；剩下课程表、班级设置这类内容两边都动过，需要选一份继续。', [
       { t: '载入云端的版本', fn: function () { try { localStorage.setItem('bzr-workbench-v2', r.data || ''); } catch (e) { } location.reload(); } },
       { t: '用这台电脑的覆盖云端', fn: function () { st.rev = r.rev; st.err = ''; flush(); } }
@@ -27037,6 +27060,15 @@ var CZ = (function () {
     }, function () { pollBusy = false; });
   }
 
+  /* ---------- 有冲突时默认用云端（默认开） ---------- */
+  var DEF_KEY = 'bzr-cz-default-cloud';
+  function defCloud() {
+    try { return localStorage.getItem(DEF_KEY) !== '0'; } catch (e) { return true; }
+  }
+  function setDefaultCloud(on) {
+    try { localStorage.setItem(DEF_KEY, on ? '1' : '0'); } catch (e) { }
+  }
+
   /* ---------- 启动 ---------- */
   function finish(cb) {
     st.ready = true;
@@ -27058,6 +27090,14 @@ var CZ = (function () {
       if (!srv) { finish(cb); return; }                 // 云端还没有数据，本地第一次改动会推上去
       if (!loc) { setLS('bzr-workbench-v2', srv); st.last = r.updatedAt || Date.now(); finish(cb); return; }
       if (loc === srv) { st.last = r.updatedAt || Date.now(); finish(cb); return; }
+      if (defCloud()) {
+        /* 默认用云端：这台电脑的旧数据另存一份，直接采用云端最新的 */
+        try { localStorage.setItem('bzr-local-backup-' + Date.now(), loc); } catch (e) { }
+        setLS('bzr-workbench-v2', srv); st.last = Date.now();
+        finish(cb);
+        setTimeout(function () { try { UI.toast('已采用云端的最新数据（这台电脑的旧数据另存了一份）'); } catch (e) { } }, 800);
+        return;
+      }
       askChoose(function (pick) {
         var g = document.getElementById('czGate'); if (g) g.remove();
         if (pick === 'cloud') {
@@ -27085,6 +27125,11 @@ var CZ = (function () {
       flush();
     };
     UI.act['cz-open'] = function () { window.open(location.origin + '/', '_blank'); };
+    if (!UI.chg) UI.chg = {};
+    UI.chg['cz-default-cloud'] = function (el) {
+      setDefaultCloud(!!el.checked);
+      UI.toast(el.checked ? '有冲突时默认用云端的版本' : '有冲突时停下来让我选');
+    };
   })();
 
   return {
@@ -27092,6 +27137,7 @@ var CZ = (function () {
     upImg: upImg, upAsset: upAsset,
     statusText: statusText, rev: function () { return st.rev; },
     lastSync: function () { return st.last; }, online: function () { return st.on; },
+    defaultCloud: defCloud, setDefaultCloud: setDefaultCloud,
     refresh: refreshStatus
   };
 })();

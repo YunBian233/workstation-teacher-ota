@@ -1,8 +1,8 @@
 {
-  "version": "6.0.6",
-  "notes": "手机和电脑数据互通改成合并制：谁的点评都不会被覆盖，删掉的真删；电脑端每 8 秒自动跟上手机的新点评",
+  "version": "6.0.7",
+  "notes": "冲突默认用云端：两边数据不一致时自动采用云端最新的（本机旧数据自动另存），设置页可关",
   "file": "https://api.github.com/repos/YunBian233/workstation-teacher-ota/contents/index.html.gz?ref=main",
-  "sha256": "956ef8d4f0711a1f039de7e084d370464f2895ccdddc5dad53f45eeb1f0c80dc",
+  "sha256": "0b53355e54be9d66d391b4f14df4d57c90d8069a25ec58000de44f39e18c9ab1",
   "gz": true,
-  "date": "2026-12-15 23:17"
+  "date": "2026-12-15 23:20"
 }
