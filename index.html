@@ -3215,7 +3215,7 @@ var ART = (function () {
 /* =========================================================
    CORE · 工具函数、存储、数据模型（多班级）、示例数据、查询与统计
    ========================================================= */
-var VERSION = '6.0.4';
+var VERSION = '6.0.5';
 var STORE_KEY = 'bzr-workbench-v2';
 /* 旧版本的数据：v1.1 班主任工作台（单个班）、任课教师工作台。第一次打开 v2.0 时自动接过来，旧数据原样保留 */
 var LEGACY_KEYS = ['bzr-workbench-v1', 'rk-workbench-v1'];
@@ -26886,7 +26886,14 @@ var CZ = (function () {
     if (st.err !== 'conflict') st.err = '';
     req('PUT', '/api/state', JSON.stringify({ rev: st.rev, data: data }), { json: true, keepalive: !!keepalive }).then(function (r) {
       st.busy = false;
-      if (r.__s === 200) { st.rev = r.rev; st.last = Date.now(); setLS(TS_KEY, String(st.last)); st.err = ''; }
+      if (r.__s === 200) {
+        st.rev = r.rev; st.last = Date.now(); setLS(TS_KEY, String(st.last)); st.err = '';
+        if (r.merged > 0) {
+          banner('手机上刚加了 ' + r.merged + ' 条点评，已经并进云端，这台电脑的页面还是旧的。', [
+            { t: '刷新看最新的', fn: function () { try { localStorage.setItem('bzr-workbench-v2', r.data || ''); } catch (e) { } location.reload(); } }
+          ]);
+        }
+      }
       else if (r.__s === 409) { onConflict(r); }
       else if (r.__s === 401) { st.err = 'auth'; }
       else { st.err = 'offline'; }
