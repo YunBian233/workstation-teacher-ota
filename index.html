@@ -3215,7 +3215,7 @@ var ART = (function () {
 /* =========================================================
    CORE · 工具函数、存储、数据模型（多班级）、示例数据、查询与统计
    ========================================================= */
-var VERSION = '6.0.1';
+var VERSION = '6.0.2';
 var STORE_KEY = 'bzr-workbench-v2';
 /* 旧版本的数据：v1.1 班主任工作台（单个班）、任课教师工作台。第一次打开 v2.0 时自动接过来，旧数据原样保留 */
 var LEGACY_KEYS = ['bzr-workbench-v1', 'rk-workbench-v1'];
@@ -9644,7 +9644,7 @@ UI.act['pb-give'] = function (el) {
     '<div class="chips">' + S.settings.reasons.map(function (x) {
       return '<button class="' + (x.d > 0 ? 'plus' : 'minus') + '" data-act="pb-add" data-d="' + x.d + '" data-r="' + esc(x.t) + '">' + esc(x.t) + ' ' + (x.d > 0 ? '+' : '') + x.d + '</button>';
     }).join('') + '</div>' +
-    '<div style="display:flex;gap:6px;margin-top:10px;align-items:center"><input class="inp" id="pbCustom" placeholder="自定义理由，如：小组展示" style="height:30px;font-size:12.5px"><input class="inp num" id="pbN" value="1" style="width:46px;height:30px;font-size:12.5px;text-align:center" aria-label="分值" inputmode="numeric">' +
+    '<div style="display:flex;gap:6px;margin-top:10px;align-items:center"><input class="inp" id="pbCustom" placeholder="自定义理由，如：小组展示" style="height:30px;font-size:12.5px"><input class="inp num" id="pbN" value="1" style="width:46px;height:30px;font-size:12.5px;text-align:center" aria-label="分值" inputmode="decimal">' +
     '<button class="btn btn-xs btn-dark" data-act="pb-custom" data-s="1">加分</button><button class="btn btn-xs btn-light" data-act="pb-custom" data-s="-1">扣分</button></div>';
   UI.pop(h, r.left + r.width / 2, top + 6);
 };
@@ -9660,7 +9660,9 @@ function pbApply(d, why) {
 }
 UI.act['pb-add'] = function (el) { pbApply(+el.getAttribute('data-d'), el.getAttribute('data-r')); };
 UI.act['pb-custom'] = function (el) {
-  var sign = +el.getAttribute('data-s'), n = Math.abs(parseInt(($('#pbN') || {}).value, 10) || 1);
+  var sign = +el.getAttribute('data-s'), n = Math.abs(parseFloat(($('#pbN') || {}).value));
+  if (!isFinite(n) || !n) n = 1;
+  n = Math.round(n * 10) / 10;                 /* 只保留一位小数 */
   n = Math.min(n, 20);
   var why = (($('#pbCustom') || {}).value || '').trim() || (sign > 0 ? '表现好' : '需改进');
   pbApply(sign * n, why);
@@ -10666,7 +10668,7 @@ function ppRender() {
       return '<button class="' + (x.d > 0 ? 'plus' : 'minus') + '" data-act="pp-give" data-d="' + x.d + '" data-r="' + esc(x.t) + '"' + (n ? '' : ' disabled') + '>' + esc(x.t) + ' ' + (x.d > 0 ? '+' : '') + x.d + '</button>';
     }).join('') + '</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="inp" id="ppWhy" placeholder="自定义理由，如：小组展示" style="max-width:260px">' +
-    '<input class="inp num" id="ppN" value="1" style="width:56px;text-align:center" aria-label="分值">' +
+    '<input class="inp num" id="ppN" value="1" style="width:56px;text-align:center" aria-label="分值" inputmode="decimal">' +
     '<button class="btn btn-sm btn-dark" data-act="pp-custom" data-s="1"' + (n ? '' : ' disabled') + '>加分</button>' +
     '<button class="btn btn-sm btn-light" data-act="pp-custom" data-s="-1"' + (n ? '' : ' disabled') + '>扣分</button>' +
     '<button class="btn btn-sm btn-ghost" data-act="pp-undo"' + (PP.last ? '' : ' disabled') + ' title="撤销最近一次批量点评">' + ICON.back + '撤销上一次' + (PP.last ? '（' + esc(PP.last.label) + (PP.last.n > 1 ? ' × ' + PP.last.n + ' 人' : '') + '）' : '') + '</button></div></div>';
@@ -10750,7 +10752,9 @@ function ppApply(d, why) {
 }
 UI.act['pp-give'] = function (el) { ppApply(+el.getAttribute('data-d'), el.getAttribute('data-r')); };
 UI.act['pp-custom'] = function (el) {
-  var sign = +el.getAttribute('data-s'), n = Math.abs(parseInt(($('#ppN') || {}).value, 10) || 1);
+  var sign = +el.getAttribute('data-s'), n = Math.abs(parseFloat(($('#ppN') || {}).value));
+  if (!isFinite(n) || !n) n = 1;
+  n = Math.round(n * 10) / 10;                 /* 只保留一位小数 */
   n = Math.min(n, 20);
   var why = (($('#ppWhy') || {}).value || '').trim() || (sign > 0 ? '表现好' : '需改进');
   ppApply(sign * n, why);
@@ -26577,9 +26581,9 @@ UI.act['per-preset'] = function (el) {
 };
 /* 点评 */
 UI.chg['set-anim'] = function (el) { S.settings.anim = el.checked; save(); };
-UI.inp['set-rs-d'] = function (el) { var v = parseInt(el.value, 10); if (!isNaN(v) && v !== 0) { S.settings.reasons[+el.getAttribute('data-i')].d = v; save(); } };
+UI.inp['set-rs-d'] = function (el) { var v = Math.round(parseFloat(el.value) * 10) / 10; if (isFinite(v) && v !== 0) { S.settings.reasons[+el.getAttribute('data-i')].d = v; save(); } };
 UI.act['set-rs-del'] = function (el) { S.settings.reasons.splice(+el.getAttribute('data-i'), 1); save(); renderSetBody(); };
-UI.act['set-rs-add'] = function () { var t = $('#newRs').value.trim(), d = parseInt($('#newRsD').value, 10) || 1; if (!t) { $('#newRs').focus(); return; } S.settings.reasons.push({ t: t, d: d }); save(); renderSetBody(); };
+UI.act['set-rs-add'] = function () { var t = $('#newRs').value.trim(), dv = Math.round(parseFloat($('#newRsD').value) * 10) / 10, d = isFinite(dv) && dv !== 0 ? dv : 1; if (!t) { $('#newRs').focus(); return; } S.settings.reasons.push({ t: t, d: d }); save(); renderSetBody(); };
 /* AI */
 UI.chg['ai-provider'] = function (el) {
   var p = presetOf(el.value), a = S.settings.ai;

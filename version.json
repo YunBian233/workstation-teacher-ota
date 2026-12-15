@@ -1,8 +1,8 @@
 {
-  "version": "6.0.1",
-  "notes": "修复校园网/杀毒软件拦截证书导致「检查更新」失败；云更新地址已内置，开箱可用。",
+  "version": "6.0.2",
+  "notes": "学生点评支持一位小数分值",
   "file": "https://api.github.com/repos/YunBian233/workstation-teacher-ota/contents/index.html.gz?ref=main",
-  "sha256": "c8a547f1aff0f2d2834ccd5143d5157a138e0bdf72e535fc1a8dcd31349c1290",
+  "sha256": "3fb0ff15fad75160dd43832d2b32b98021299cdf57e557aa49c0f5df113fa26b",
   "gz": true,
-  "date": "2026-12-15"
+  "date": "2026-12-15 22:19"
 }
