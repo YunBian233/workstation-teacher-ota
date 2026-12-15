@@ -1,8 +1,8 @@
 {
-  "version": "6.0.2",
-  "notes": "学生点评支持一位小数分值",
+  "version": "6.0.3",
+  "notes": "去掉预设加减分理由，改成 +1~+5 快捷按钮",
   "file": "https://api.github.com/repos/YunBian233/workstation-teacher-ota/contents/index.html.gz?ref=main",
-  "sha256": "3fb0ff15fad75160dd43832d2b32b98021299cdf57e557aa49c0f5df113fa26b",
+  "sha256": "03f1b4f993a92ce8f4dc6457662a224c7c08bc9da93623fb031abbba36467c29",
   "gz": true,
-  "date": "2026-12-15 22:19"
+  "date": "2026-12-15 22:29"
 }
