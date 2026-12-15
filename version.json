@@ -1,8 +1,8 @@
 {
-  "version": "6.0.3",
-  "notes": "去掉预设加减分理由，改成 +1~+5 快捷按钮",
+  "version": "6.0.4",
+  "notes": "快捷加分增加 +0.5 按钮",
   "file": "https://api.github.com/repos/YunBian233/workstation-teacher-ota/contents/index.html.gz?ref=main",
-  "sha256": "03f1b4f993a92ce8f4dc6457662a224c7c08bc9da93623fb031abbba36467c29",
+  "sha256": "2116163fe38514cec2de42bc7b0f1cf3c12e54e2c767908d24b4b4bec106f0c1",
   "gz": true,
-  "date": "2026-12-15 22:29"
+  "date": "2026-12-15 22:33"
 }

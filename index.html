@@ -3215,7 +3215,7 @@ var ART = (function () {
 /* =========================================================
    CORE · 工具函数、存储、数据模型（多班级）、示例数据、查询与统计
    ========================================================= */
-var VERSION = '6.0.3';
+var VERSION = '6.0.4';
 var STORE_KEY = 'bzr-workbench-v2';
 /* 旧版本的数据：v1.1 班主任工作台（单个班）、任课教师工作台。第一次打开 v2.0 时自动接过来，旧数据原样保留 */
 var LEGACY_KEYS = ['bzr-workbench-v1', 'rk-workbench-v1'];
@@ -9076,7 +9076,7 @@ function onSeatClick(seatEl, ev) {
 function openPointPop(st, x, y) {
   var pts = pointsOf(st.id);
   var h = '<div class="pop-title">' + stuAva(st, 26) + stuNmH(st) + '<span class="muted" style="font-weight:400;margin-left:auto">当前 ' + (pts > 0 ? '+' : '') + pts + '</span></div><div class="chips">' +
-    [1, 2, 3, 4, 5].map(function (v) {
+    [0.5, 1, 2, 3, 4, 5].map(function (v) {
       return '<button class="plus" data-act="pt-add" data-sid="' + st.id + '" data-d="' + v + '" data-r="加分">+' + v + '</button>';
     }).join('') + '</div>' +
     '<div style="display:flex;gap:6px;margin-top:10px"><input class="inp" id="ptCustom" placeholder="自定义理由" style="height:30px;font-size:12.5px"><button class="btn btn-xs btn-dark" data-act="pt-custom" data-sid="' + st.id + '" data-d="1">+1</button><button class="btn btn-xs btn-light" data-act="pt-custom" data-sid="' + st.id + '" data-d="-1">-1</button></div>';
@@ -9641,7 +9641,7 @@ UI.act['pb-give'] = function (el) {
   var bar = el.closest('.subbar') || el, r = el.getBoundingClientRect(), top = bar.getBoundingClientRect().top;   // 弹在整条工具栏上方，不挡住按组选
   var h = '<div class="pop-title">已选 ' + ids.length + ' 人<span class="muted" style="font-weight:400;margin-left:auto;font-size:12px">每人加减同样的分</span></div>' +
     '<div class="pb-who">' + ids.slice(0, 14).map(function (sid) { var s = stuById(sid); return '<span>' + stuAva(s, 20) + stuNmH(s) + '</span>'; }).join('') + (ids.length > 14 ? '<span class="muted">等 ' + ids.length + ' 人</span>' : '') + '</div>' +
-    '<div class="chips">' + [1, 2, 3, 4, 5].map(function (v) {
+    '<div class="chips">' + [0.5, 1, 2, 3, 4, 5].map(function (v) {
       return '<button class="plus" data-act="pb-add" data-d="' + v + '" data-r="加分">+' + v + '</button>';
     }).join('') + '</div>' +
     '<div style="display:flex;gap:6px;margin-top:10px;align-items:center"><input class="inp" id="pbCustom" placeholder="自定义理由，如：小组展示" style="height:30px;font-size:12.5px"><input class="inp num" id="pbN" value="1" style="width:46px;height:30px;font-size:12.5px;text-align:center" aria-label="分值" inputmode="decimal">' +
@@ -10664,7 +10664,7 @@ function ppRender() {
   /* 给分 */
   h += '<div class="panel" style="margin-bottom:16px"><div class="panel-title">给这些学生加分 / 扣分</div>' +
     (n ? '' : '<div class="hint" id="ppHint" style="margin-bottom:10px">先在上面点学生（可多选），再点下面的 +1 ~ +5</div>') +
-    '<div class="chips" style="margin-bottom:12px">' + [1, 2, 3, 4, 5].map(function (v) {
+    '<div class="chips" style="margin-bottom:12px">' + [0.5, 1, 2, 3, 4, 5].map(function (v) {
       return '<button class="plus" data-act="pp-give" data-d="' + v + '" data-r="加分"' + (n ? '' : ' disabled') + '>+' + v + '</button>';
     }).join('') + '</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="inp" id="ppWhy" placeholder="自定义理由，如：小组展示" style="max-width:260px">' +
