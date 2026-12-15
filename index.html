@@ -3215,7 +3215,7 @@ var ART = (function () {
 /* =========================================================
    CORE · 工具函数、存储、数据模型（多班级）、示例数据、查询与统计
    ========================================================= */
-var VERSION = '6.0.5';
+var VERSION = '6.0.6';
 var STORE_KEY = 'bzr-workbench-v2';
 /* 旧版本的数据：v1.1 班主任工作台（单个班）、任课教师工作台。第一次打开 v2.0 时自动接过来，旧数据原样保留 */
 var LEGACY_KEYS = ['bzr-workbench-v1', 'rk-workbench-v1'];
@@ -3673,6 +3673,12 @@ function studentsOf(cid) { var c = clsById(cid); return c ? c.students.slice().s
 function studentsByNo() { var out = []; S.classes.forEach(function (c) { out = out.concat(c.students.slice().sort(byNo)); }); return out; }
 function stuClsName(sid) { var c = clsOfStu(sid); return c ? c.name : ''; }
 function pointsOf(sid) { var t = 0; S.points.forEach(function (p) { if (p.sid === sid) t += p.d; }); return t; }
+/* 记下被删掉的点评 id：云端合并时以删除为准，手机和电脑都不会把删掉的又捡回来 */
+function markPDel(ids) {
+  if (!Array.isArray(S.pointDel)) S.pointDel = [];
+  (ids || []).forEach(function (id) { if (id && S.pointDel.indexOf(id) < 0) S.pointDel.push(id); });
+  if (S.pointDel.length > 400) S.pointDel = S.pointDel.slice(-400);
+}
 function weekNo(ds) {
   var st = parseDate(S.settings.termStart); if (!st) return null;
   var n = ds ? parseDate(ds) : new Date(); n = new Date(n.getFullYear(), n.getMonth(), n.getDate());
@@ -9670,6 +9676,7 @@ UI.act['pb-custom'] = function (el) {
 UI.act['pb-undo'] = function () {
   var L = PB.last; if (!L) return;
   var gone = {}; L.ids.forEach(function (id) { gone[id] = 1; });
+  markPDel(L.ids);
   S.points = S.points.filter(function (p) { return !gone[p.id]; });
   PB.last = null; save(); UI.closePop(); drawScene(); renderDock(); Cls.renderRail();
   UI.toast('已撤销：' + L.label + (L.n > 1 ? ' × ' + L.n + ' 人' : ''));
@@ -10762,10 +10769,12 @@ UI.act['pp-custom'] = function (el) {
 UI.act['pp-undo'] = function () {
   var L = PP.last; if (!L) return;
   var gone = {}; L.ids.forEach(function (id) { gone[id] = 1; });
+  markPDel(L.ids);
   S.points = S.points.filter(function (p) { return !gone[p.id]; });
   PP.last = null; save(); ppRender(); UI.toast('已撤销上一次点评');
 };
 UI.act['pp-del'] = function (el) {
+  markPDel([el.getAttribute('data-id')]);
   S.points = S.points.filter(function (p) { return p.id !== el.getAttribute('data-id'); });
   save(); ppRender(); UI.toast('已撤销这条点评');
 };
@@ -10900,6 +10909,7 @@ UI.act['stu-del'] = function (el) {
     var c = clsOfStu(st.id);
     c.students = c.students.filter(function (s) { return s.id !== st.id; });
     if (c.seats) delete c.seats[st.id];
+    markPDel(S.points.filter(function (p) { return p.sid === st.id; }).map(function (p) { return p.id; }));
     S.points = S.points.filter(function (p) { return p.sid !== st.id; });
     S.exams.forEach(function (e) { delete e.scores[st.id]; });
     S.hw.forEach(function (h) { delete h.st[st.id]; });
@@ -11016,7 +11026,7 @@ UI.act['dr-hw'] = function (el) {
   if (nx) x.st[sid] = nx; else delete x.st[sid];
   save(); openStudent(sid, 'hw');
 };
-UI.act['pt-del'] = function (el) { S.points = S.points.filter(function (p) { return p.id !== el.getAttribute('data-id'); }); save(); openStudent(el.getAttribute('data-sid'), 'points'); if (UI.page === 'class') { drawScene(); Cls.renderRail(); } };
+UI.act['pt-del'] = function (el) { markPDel([el.getAttribute('data-id')]); S.points = S.points.filter(function (p) { return p.id !== el.getAttribute('data-id'); }); save(); openStudent(el.getAttribute('data-sid'), 'points'); if (UI.page === 'class') { drawScene(); Cls.renderRail(); } };
 UI.act['cmt-add'] = function (el) {
   var st = stuById(el.getAttribute('data-sid')), t = $('#cmtText').value.trim(); if (!t) { $('#cmtText').focus(); return; }
   st.comments.push({ id: uid('c'), text: t, date: todayStr(), src: '手写' }); save(); openStudent(st.id, 'comments'); UI.toast('评语已保存');
@@ -11501,7 +11511,8 @@ UI.act['cls-del'] = function (el) {
     Object.keys(S.tt).forEach(function (k) { if (S.tt[k].cid === c.id) delete S.tt[k]; });
     S.changes = S.changes.filter(function (x) { return x.cid !== c.id; });
     S.hw = S.hw.filter(function (x) { return x.cid !== c.id; });
-    S.points = S.points.filter(function (x) { return !sids[x.sid]; });
+    markPDel(S.points.filter(function (x) { return sids[x.sid]; }).map(function (x) { return x.id; }));
+  S.points = S.points.filter(function (x) { return !sids[x.sid]; });
     delete S.prog[c.id];
     S.exams.forEach(function (e) { e.cids = e.cids.filter(function (x) { return x !== c.id; }); Object.keys(sids).forEach(function (sid) { delete e.scores[sid]; }); });
     S.exams = S.exams.filter(function (e) { return e.cids.length; });
@@ -26873,6 +26884,7 @@ var CZ = (function () {
   /* ---------- 推送主数据 ---------- */
   function touch() {
     if (!st.on || !st.ready) return;
+    st.pending = 1;
     clearTimeout(st.timer);
     st.timer = delay(function () { flush(); }, 900);
   }
@@ -26887,7 +26899,7 @@ var CZ = (function () {
     req('PUT', '/api/state', JSON.stringify({ rev: st.rev, data: data }), { json: true, keepalive: !!keepalive }).then(function (r) {
       st.busy = false;
       if (r.__s === 200) {
-        st.rev = r.rev; st.last = Date.now(); setLS(TS_KEY, String(st.last)); st.err = '';
+        st.rev = r.rev; st.last = Date.now(); setLS(TS_KEY, String(st.last)); st.err = ''; st.pending = 0;
         if (r.merged > 0) {
           banner('手机上刚加了 ' + r.merged + ' 条点评，已经并进云端，这台电脑的页面还是旧的。', [
             { t: '刷新看最新的', fn: function () { try { localStorage.setItem('bzr-workbench-v2', r.data || ''); } catch (e) { } location.reload(); } }
@@ -26907,7 +26919,7 @@ var CZ = (function () {
   function onConflict(r) {
     st.err = 'conflict';
     try { if (S) setLS('bzr-conflict-copy-' + Date.now(), JSON.stringify(S)); } catch (e) { }
-    banner('云端的数据在别的地方被改过，两边都有改动。选一个版本继续，没选的那份会另存一份到这台电脑的浏览器里。', [
+    banner('云端的数据在别的地方被改过。点评记录不会丢，会自动合并；剩下课程表、班级设置这类内容两边都动过，需要选一份继续。', [
       { t: '载入云端的版本', fn: function () { try { localStorage.setItem('bzr-workbench-v2', r.data || ''); } catch (e) { } location.reload(); } },
       { t: '用这台电脑的覆盖云端', fn: function () { st.rev = r.rev; st.err = ''; flush(); } }
     ]);
@@ -26991,12 +27003,47 @@ var CZ = (function () {
     }, function () { pulling = false; });
   }
 
+  /* ---------- 盯云端：手机加了分，电脑这边自动把手上的旧数据更新成最新的 ---------- */
+  var pollBusy = false;
+  function pollState() {
+    if (!st.on || !st.ready || pollBusy) return;
+    if (st.pending || st.busy || st.err === 'conflict' || document.hidden) return;
+    if (typeof S === 'undefined' || !S || !Array.isArray(S.points)) return;
+    pollBusy = true;
+    req('GET', '/api/state/meta').then(function (m) {
+      if (m.__s !== 200 || !m.rev || m.rev <= st.rev) { pollBusy = false; return; }
+      req('GET', '/api/state').then(function (r) {
+        pollBusy = false;
+        if (r.__s !== 200 || !r.data) return;
+        var cloud;
+        try { cloud = JSON.parse(r.data); } catch (e) { return; }
+        if (!cloud || !Array.isArray(cloud.points)) return;
+        var del = {};
+        (cloud.pointDel || []).concat(S.pointDel || []).forEach(function (id) { if (id) del[id] = 1; });
+        var seen = {}, out = [], added = 0, n0 = S.points.length;
+        S.points.forEach(function (p) { if (p && p.id && !del[p.id] && !seen[p.id]) { seen[p.id] = 1; out.push(p); } });
+        cloud.points.forEach(function (p) { if (p && p.id && !del[p.id] && !seen[p.id]) { seen[p.id] = 1; out.push(p); added++; } });
+        out.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+        S.points = out;
+        S.pointDel = Object.keys(del).slice(-400);
+        st.rev = r.rev;
+        try { setLS('bzr-workbench-v2', JSON.stringify(S)); } catch (e) { }
+        var changed = added > 0 || out.length !== n0;
+        if (!changed) return;
+        var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+        if (!typing) { try { UI.rerender(); } catch (e) { } }
+        if (added > 0) UI.toast('手机上又加了 ' + added + ' 条点评');
+      }, function () { pollBusy = false; });
+    }, function () { pollBusy = false; });
+  }
+
   /* ---------- 启动 ---------- */
   function finish(cb) {
     st.ready = true;
     window.addEventListener('beforeunload', function () { if (st.on && st.ready) flush(true); });
     document.addEventListener('visibilitychange', function () { if (document.hidden && st.on && st.ready) flush(true); });
     delay(pullMedia, 1200);
+    setInterval(pollState, 8000);
     if (cb) cb();
   }
   function offline(cb) {

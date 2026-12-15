@@ -1,8 +1,8 @@
 {
-  "version": "6.0.5",
-  "notes": "手机端点名加分上线：电脑端自动合并手机加的分数，不再弹冲突",
+  "version": "6.0.6",
+  "notes": "手机和电脑数据互通改成合并制：谁的点评都不会被覆盖，删掉的真删；电脑端每 8 秒自动跟上手机的新点评",
   "file": "https://api.github.com/repos/YunBian233/workstation-teacher-ota/contents/index.html.gz?ref=main",
-  "sha256": "9c247c14e6f9d9138bdcf7507ef7b7e254a439b0d7d2316c363d1aefcb76831e",
+  "sha256": "956ef8d4f0711a1f039de7e084d370464f2895ccdddc5dad53f45eeb1f0c80dc",
   "gz": true,
-  "date": "2026-12-15 22:56"
+  "date": "2026-12-15 23:17"
 }
